@@ -1,0 +1,6 @@
+workspace:
+  launch:
+    button:
+      name: 打开 ShipShape AI
+      description: 启动 all-in-one 预览（PostgreSQL + API + Web）
+    cpus: 4

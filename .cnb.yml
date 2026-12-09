@@ -1,0 +1,14 @@
+$:
+  vscode:
+    - docker:
+        # Prebuilt all-in-one image: PostgreSQL + FastAPI + built frontend.
+        # Rebuild/push with: docker build -f Dockerfile.allinone -t ... .
+        image: docker.cnb.cool/icy.com.zba/agent1:allinone
+      services:
+        - name: vscode
+          options:
+            # CNB beta: open the business UI directly instead of WebIDE.
+            onlyPreview: true
+            launch: env SHIPSHAPE_EMAIL=owner@shipshape.local SHIPSHAPE_PASSWORD=DemoOnly-2026! /opt/shipshape/start-allinone.sh
+            keepAliveTimeout: 60m
+            daemon: true

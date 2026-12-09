@@ -1,0 +1,95 @@
+name: shipshape-ai
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-shipshape}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shipshape}
+      POSTGRES_DB: ${POSTGRES_DB:-shipshape}
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-shipshape} -d ${POSTGRES_DB:-shipshape}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      APP_PHASE: Phase 7
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-shipshape}:${POSTGRES_PASSWORD:-shipshape}@db:5432/${POSTGRES_DB:-shipshape}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:-dev-only-insecure-secret-change-me-before-production}
+      AUTH_ISSUER: ${AUTH_ISSUER:-shipshape-ai}
+      AUTH_AUDIENCE: ${AUTH_AUDIENCE:-shipshape-ai-web}
+      AUTH_ACCESS_TOKEN_MINUTES: ${AUTH_ACCESS_TOKEN_MINUTES:-60}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-90}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-2000}
+      AGENT_MAX_FINDINGS: ${AGENT_MAX_FINDINGS:-10}
+      AGENT_MAX_CONTEXT_CHARS: ${AGENT_MAX_CONTEXT_CHARS:-20000}
+      REPORT_MAX_FINDINGS: ${REPORT_MAX_FINDINGS:-300}
+      APPROVAL_EXPIRY_MINUTES: ${APPROVAL_EXPIRY_MINUTES:-60}
+      EXECUTOR_TIMEOUT_SECONDS: ${EXECUTOR_TIMEOUT_SECONDS:-120}
+      EXECUTOR_MAX_OUTPUT_CHARS: ${EXECUTOR_MAX_OUTPUT_CHARS:-20000}
+      EXECUTOR_MEMORY_LIMIT_MB: ${EXECUTOR_MEMORY_LIMIT_MB:-512}
+      EXECUTOR_CPU_SECONDS: ${EXECUTOR_CPU_SECONDS:-120}
+      PROJECT_STORAGE_ROOT: /data/projects
+      WORKSPACE_ROOT: /data/workspaces
+      WORKSPACE_CLEANUP_ENABLED: ${WORKSPACE_CLEANUP_ENABLED:-true}
+      WORKSPACE_RETENTION_HOURS: ${WORKSPACE_RETENTION_HOURS:-168}
+      UPLOAD_MAX_SIZE: ${UPLOAD_MAX_SIZE:-52428800}
+      UPLOAD_MAX_EXTRACTED_SIZE: ${UPLOAD_MAX_EXTRACTED_SIZE:-209715200}
+      UPLOAD_MAX_ENTRIES: ${UPLOAD_MAX_ENTRIES:-5000}
+      UPLOAD_MAX_SINGLE_FILE_SIZE: ${UPLOAD_MAX_SINGLE_FILE_SIZE:-52428800}
+      UPLOAD_MAX_COMPRESSION_RATIO: ${UPLOAD_MAX_COMPRESSION_RATIO:-200}
+      UPLOAD_MAX_PATH_DEPTH: ${UPLOAD_MAX_PATH_DEPTH:-32}
+      SCAN_TIMEOUT_SECONDS: ${SCAN_TIMEOUT_SECONDS:-300}
+      SCAN_ANALYZER_TIMEOUT_SECONDS: ${SCAN_ANALYZER_TIMEOUT_SECONDS:-120}
+      SCAN_MAX_FINDINGS_PER_ANALYZER: ${SCAN_MAX_FINDINGS_PER_ANALYZER:-500}
+      SCAN_WORKER_ENABLED: ${SCAN_WORKER_ENABLED:-true}
+      SCAN_WORKER_POLL_SECONDS: ${SCAN_WORKER_POLL_SECONDS:-1}
+      SANDBOX_MEMORY_LIMIT: ${SANDBOX_MEMORY_LIMIT:-512m}
+      SANDBOX_CPU_LIMIT: ${SANDBOX_CPU_LIMIT:-1.0}
+      SANDBOX_NETWORK_MODE: ${SANDBOX_NETWORK_MODE:-none}
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - project-data:/data/projects
+      - workspace-data:/data/workspaces
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${FRONTEND_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  project-data:
+  workspace-data:
