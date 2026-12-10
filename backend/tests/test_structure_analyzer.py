@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from app.analyzers.base import AnalyzerContext
+from app.analyzers.base import AnalyzerContext, ArchitectureConfig
 from app.analyzers.structure.analyzer import StructureAnalyzer
 from app.schemas.project import ProjectProfile
 from tests.helpers import materialize_project
@@ -77,13 +77,14 @@ def java_project() -> dict[str, str]:
     }
 
 
-def analyze(root: Path):
+def analyze(root: Path, config: ArchitectureConfig | None = None):
     return StructureAnalyzer().analyze(
         AnalyzerContext(
             project_path=root,
             profile=ProjectProfile(primary_language="Python"),
             timeout_seconds=30,
             max_findings=200,
+            architecture=config or ArchitectureConfig(),
         )
     )
 
@@ -206,3 +207,86 @@ def test_project_without_supported_sources_is_skipped(tmp_path: Path) -> None:
 
     assert result.status == "skipped"
     assert "Python 或 Java" in (result.error_summary or "")
+
+
+def test_confirmed_project_rules_drive_layer_violations(tmp_path: Path) -> None:
+    root = materialize_project(tmp_path / "configured", python_project())
+    config = ArchitectureConfig(
+        source="project-confirmed",
+        version=2,
+        confirmed=True,
+        layers={
+            "controller": ("app/api",),
+            "repository": ("app/repositories",),
+        },
+        forbidden_edges=(("controller", "repository"),),
+    )
+
+    result = analyze(root, config)
+    violations = [
+        item
+        for item in result.findings
+        if item.rule_id == "arch.layer.forbidden_dependency"
+    ]
+
+    assert violations
+    finding = violations[0]
+    assert finding.details["config"] == "project-confirmed"
+    assert finding.details["config_version"] == 2
+    assert finding.details["confirmed"] is True
+    assert finding.details["forbidden_pair"] == ["controller", "repository"]
+    assert finding.details["source_layer"] == "controller"
+    assert finding.details["target_layer"] == "repository"
+    profile = result.artifacts["profile"]
+    assert profile["config_source"] == "project-confirmed"
+    assert profile["config_version"] == 2
+    assert profile["config_confirmed"] is True
+
+
+def test_draft_rules_are_reported_as_suggestions(tmp_path: Path) -> None:
+    root = materialize_project(tmp_path / "draft", python_project())
+    config = ArchitectureConfig(
+        source="project-draft",
+        version=0,
+        confirmed=False,
+        layers={
+            "controller": ("app/api",),
+            "repository": ("app/repositories",),
+        },
+        forbidden_edges=(("controller", "repository"),),
+    )
+
+    result = analyze(root, config)
+    violations = [
+        item
+        for item in result.findings
+        if item.rule_id == "arch.layer.forbidden_dependency"
+    ]
+
+    assert violations
+    assert all(item.details["confirmed"] is False for item in violations)
+    assert all(
+        item.details["config"] == "project-draft" for item in violations
+    )
+
+
+def test_unmapped_modules_are_excluded_from_configured_rules(
+    tmp_path: Path,
+) -> None:
+    root = materialize_project(tmp_path / "partial", python_project())
+    config = ArchitectureConfig(
+        source="project-confirmed",
+        version=1,
+        confirmed=True,
+        layers={"controller": ("app/api",)},
+        forbidden_edges=(("controller", "repository"),),
+    )
+
+    result = analyze(root, config)
+
+    assert not [
+        item
+        for item in result.findings
+        if item.rule_id == "arch.layer.forbidden_dependency"
+    ]
+    assert any("未匹配" in item for item in result.limitations)

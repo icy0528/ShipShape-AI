@@ -70,3 +70,34 @@ export interface ProjectListData {
   limit: number
   offset: number
 }
+
+export type ArchitectureLayer =
+  | 'controller'
+  | 'service'
+  | 'repository'
+  | 'domain'
+
+export type ArchitectureRuleStatus = 'draft' | 'confirmed'
+
+export type ArchitectureEdge = [ArchitectureLayer, ArchitectureLayer]
+
+export interface ArchitectureRuleData {
+  project_id: string
+  exists: boolean
+  architecture_type: 'three_layer' | 'custom'
+  layers: Partial<Record<ArchitectureLayer, string[]>>
+  allowed_edges: ArchitectureEdge[]
+  forbidden_edges: ArchitectureEdge[]
+  status: ArchitectureRuleStatus
+  version: number
+  confirmed_at: string | null
+  updated_at: string | null
+  inferred_layers: ArchitectureLayer[]
+}
+
+export interface ArchitectureRuleUpdate {
+  architecture_type: 'three_layer' | 'custom'
+  layers: Partial<Record<ArchitectureLayer, string[]>>
+  allowed_edges: ArchitectureEdge[]
+  forbidden_edges: ArchitectureEdge[]
+}

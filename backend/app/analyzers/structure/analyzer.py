@@ -9,11 +9,16 @@ from app.analyzers.base import (
     Analyzer,
     AnalyzerContext,
     AnalyzerResult,
+    ArchitectureConfig,
     FindingDraft,
     build_fingerprint,
 )
 from app.analyzers.stack_index import build_project_index
-from app.analyzers.structure.catalog import RULES, rule_summaries
+from app.analyzers.structure.catalog import (
+    FORBIDDEN_LAYER_EDGES,
+    RULES,
+    rule_summaries,
+)
 from app.analyzers.structure.duplicates import detect_duplicates
 from app.analyzers.structure.java_graph import build_java_graph
 from app.analyzers.structure.models import (
@@ -129,7 +134,26 @@ class StructureAnalyzer(Analyzer):
         )
         limitations.extend(duplicate_limits)
 
-        violations = layer_violations(graph.nodes, graph.edges)
+        effective_layers = _effective_layers(
+            graph.nodes, context.architecture
+        )
+        violations = layer_violations(
+            graph.nodes,
+            graph.edges,
+            layers=effective_layers,
+            forbidden=_forbidden_map(context.architecture),
+        )
+        if (
+            context.architecture.source != "builtin-default"
+            and context.architecture.layers
+        ):
+            unmatched = sum(
+                1 for layer in effective_layers.values() if layer is None
+            )
+            if unmatched:
+                limitations.append(
+                    f"架构约定未匹配 {unmatched} 个模块，这些模块不参与越层判定。"
+                )
         module_cycles = (
             find_cycles(python_graph.nodes, python_graph.edges)
             if python_graph is not None
@@ -143,7 +167,9 @@ class StructureAnalyzer(Analyzer):
         dead = graph.dead_functions[: context.structure_max_dead_functions]
 
         drafts: list[FindingDraft] = []
-        drafts.extend(self._layer_draft(item) for item in violations)
+        drafts.extend(
+            self._layer_draft(item, context.architecture) for item in violations
+        )
         drafts.extend(
             self._cycle_draft(
                 "arch.cycle.module", path, python_graph.nodes if python_graph else {}
@@ -199,6 +225,9 @@ class StructureAnalyzer(Analyzer):
             "dead_code_candidates": len(dead),
             "truncated": bool(index.truncated or truncated_findings),
             "inferred": True,
+            "config_source": context.architecture.source,
+            "config_version": context.architecture.version,
+            "config_confirmed": context.architecture.confirmed,
             "rules": rule_summaries(),
             "limitations": limitations,
             "generated_by": self.name,
@@ -215,10 +244,14 @@ class StructureAnalyzer(Analyzer):
             },
         )
 
-    def _layer_draft(self, violation: LayerViolation) -> FindingDraft:
+    def _layer_draft(
+        self, violation: LayerViolation, config: ArchitectureConfig
+    ) -> FindingDraft:
         rule = RULES[violation.rule_id]
         source = violation.source
         target = violation.target
+        source_layer = violation.source_layer
+        target_layer = violation.target_layer
         line = violation.edge.line
         location = f"{violation.edge.path}:{line or '?'}"
         return FindingDraft(
@@ -227,7 +260,7 @@ class StructureAnalyzer(Analyzer):
             title=rule.title,
             description=(
                 f"{rule.description} 证据：{location} 中 {source.name}"
-                f"（{source.layer}）依赖 {target.name}（{target.layer}）。"
+                f"（{source_layer}）依赖 {target.name}（{target_layer}）。"
             ),
             file_path=violation.edge.path,
             line_start=line,
@@ -249,10 +282,14 @@ class StructureAnalyzer(Analyzer):
                 "rule_id": rule.rule_id,
                 "source": source.to_dict(),
                 "target": target.to_dict(),
+                "source_layer": source_layer,
+                "target_layer": target_layer,
+                "forbidden_pair": [source_layer, target_layer],
                 "dependency_chain": [source.name, target.name],
                 "anchor": violation.edge.kind,
-                "config": "builtin-default",
-                "confirmed": False,
+                "config": config.source,
+                "config_version": config.version,
+                "confirmed": config.confirmed,
                 "confidence_reason": rule.limitation,
             },
         )
@@ -385,6 +422,49 @@ class StructureAnalyzer(Analyzer):
                 "confidence_reason": rule.limitation,
             },
         )
+
+
+def _effective_layers(
+    nodes: dict[str, Node], config: ArchitectureConfig
+) -> dict[str, str | None]:
+    if config.source == "builtin-default" or not config.layers:
+        return {key: node.layer for key, node in nodes.items()}
+    return {
+        key: _match_configured_layer(node, config.layers)
+        for key, node in nodes.items()
+    }
+
+
+def _match_configured_layer(
+    node: Node, layers: dict[str, tuple[str, ...]]
+) -> str | None:
+    key = node.key.lower()
+    path = node.path.lower()
+    for layer in ("controller", "service", "repository", "domain"):
+        for prefix in layers.get(layer, ()):
+            normalized = str(prefix).strip().strip("./\\").lower()
+            if not normalized:
+                continue
+            if "/" in normalized or "." in normalized:
+                if (
+                    key == normalized
+                    or key.startswith(f"{normalized}.")
+                    or path == normalized
+                    or path.startswith(f"{normalized}/")
+                ):
+                    return layer
+            elif normalized in key.split(".") or normalized in path.split("/"):
+                return layer
+    return None
+
+
+def _forbidden_map(config: ArchitectureConfig) -> dict[tuple[str, str], str]:
+    if config.source == "builtin-default":
+        return dict(FORBIDDEN_LAYER_EDGES)
+    return {
+        (source, target): "arch.layer.forbidden_dependency"
+        for source, target in config.forbidden_edges
+    }
 
 
 def _languages(python_files: list[str], java_files: list[str]) -> list[str]:

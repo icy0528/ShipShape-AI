@@ -1,6 +1,11 @@
 import { ApiError, requestForm, requestJson } from './client'
 import type { ApiEnvelope } from '../types/system'
-import type { ProjectDetail, ProjectListData } from '../types/project'
+import type {
+  ArchitectureRuleData,
+  ArchitectureRuleUpdate,
+  ProjectDetail,
+  ProjectListData,
+} from '../types/project'
 
 function unwrap<T>(envelope: ApiEnvelope<T>): T {
   if (!envelope.success || envelope.data === null) {
@@ -47,6 +52,36 @@ export async function uploadProject(input: UploadProjectInput): Promise<ProjectD
   const envelope = await requestForm<ApiEnvelope<ProjectDetail>>(
     '/api/v1/projects',
     form,
+  )
+  return unwrap(envelope)
+}
+
+export async function fetchArchitectureRules(
+  projectId: string,
+): Promise<ArchitectureRuleData> {
+  const envelope = await requestJson<ApiEnvelope<ArchitectureRuleData>>(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/architecture-rules`,
+  )
+  return unwrap(envelope)
+}
+
+export async function saveArchitectureRules(
+  projectId: string,
+  payload: ArchitectureRuleUpdate,
+): Promise<ArchitectureRuleData> {
+  const envelope = await requestJson<ApiEnvelope<ArchitectureRuleData>>(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/architecture-rules`,
+    { method: 'PUT', body: JSON.stringify(payload), headers: { 'Content-Type': 'application/json' } },
+  )
+  return unwrap(envelope)
+}
+
+export async function confirmArchitectureRules(
+  projectId: string,
+): Promise<ArchitectureRuleData> {
+  const envelope = await requestJson<ApiEnvelope<ArchitectureRuleData>>(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/architecture-rules/confirm`,
+    { method: 'POST' },
   )
   return unwrap(envelope)
 }

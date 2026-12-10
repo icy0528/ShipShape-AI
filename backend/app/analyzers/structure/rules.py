@@ -14,19 +14,34 @@ class LayerViolation:
     source: Node
     target: Node
     edge: Edge
+    source_layer: str
+    target_layer: str
 
 
-def layer_violations(graph_nodes: dict[str, Node], edges: list[Edge]) -> list[LayerViolation]:
+def layer_violations(
+    graph_nodes: dict[str, Node],
+    edges: list[Edge],
+    *,
+    layers: dict[str, str | None] | None = None,
+    forbidden: dict[tuple[str, str], str] | None = None,
+) -> list[LayerViolation]:
     violations: list[LayerViolation] = []
     seen: set[tuple[str, str, str]] = set()
+    forbidden_map = forbidden if forbidden is not None else FORBIDDEN_LAYER_EDGES
     for edge in edges:
         source = graph_nodes.get(edge.source_key)
         target = graph_nodes.get(edge.target_key)
         if source is None or target is None:
             continue
-        if not source.layer or not target.layer:
+        source_layer = (
+            layers.get(edge.source_key) if layers is not None else source.layer
+        )
+        target_layer = (
+            layers.get(edge.target_key) if layers is not None else target.layer
+        )
+        if not source_layer or not target_layer:
             continue
-        rule_id = FORBIDDEN_LAYER_EDGES.get((source.layer, target.layer))
+        rule_id = forbidden_map.get((source_layer, target_layer))
         if rule_id is None:
             continue
         marker = (rule_id, source.key, target.key)
@@ -39,6 +54,8 @@ def layer_violations(graph_nodes: dict[str, Node], edges: list[Edge]) -> list[La
                 source=source,
                 target=target,
                 edge=edge,
+                source_layer=source_layer,
+                target_layer=target_layer,
             )
         )
     violations.sort(

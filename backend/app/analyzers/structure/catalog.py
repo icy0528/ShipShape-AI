@@ -79,6 +79,25 @@ RULES: dict[str, RuleDefinition] = {
         recommended_action="把共享类型下沉到更稳定的包，或引入接口打断环。",
         limitation="基于 import 语句构建包图，未做通配符导入与继承推导。",
     ),
+    "arch.layer.forbidden_dependency": RuleDefinition(
+        rule_id="arch.layer.forbidden_dependency",
+        title="依赖方向违反项目架构约定",
+        category="architecture",
+        severity="medium",
+        confidence="medium",
+        description="项目内两个模块存在依赖，该依赖方向已被项目架构约定禁止。",
+        impact=(
+            "约定被突破后，层的边界会逐渐失效，修改一处可能牵连多个层；"
+            "具体影响仍需结合业务上下文确认。"
+        ),
+        recommended_action=(
+            "确认该依赖是否必要；如必要，把共享逻辑下沉到更稳定的层，"
+            "或改为依赖接口，再由上层编排。"
+        ),
+        limitation=(
+            "按项目确认的层前缀和禁止依赖判定；未被前缀匹配的模块不参与越层判定。"
+        ),
+    ),
     "dup.block": RuleDefinition(
         rule_id="dup.block",
         title="发现重复代码块",

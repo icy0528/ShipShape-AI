@@ -5,6 +5,7 @@ autogenerate) sees the complete schema.
 """
 
 from app.db.base import Base
+from app.models.architecture import ProjectArchitectureRule
 from app.models.chat import ChatMessage, ChatThread
 from app.models.project import Project, ProjectStatus
 from app.models.report import ArchitectureBlueprint
@@ -48,6 +49,7 @@ __all__ = [
     "FindingStatus",
     "PatchRecord",
     "Project",
+    "ProjectArchitectureRule",
     "ProjectStatus",
     "RemediationPlan",
     "Scan",

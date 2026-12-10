@@ -87,7 +87,10 @@ export function StructurePanel({
             结构检查
           </h2>
           <p className="mt-1 text-[10px] leading-relaxed text-mist-500">
-            确定性结果，只读取源码；分层规则为内置默认约定，尚未按项目确认。
+            确定性结果，只读取源码；
+            {profile.config_confirmed
+              ? `按已确认的项目约定 v${profile.config_version ?? 0} 判定越层依赖。`
+              : '当前使用内置默认或草稿约定，越层结果只作为建议。'}
           </p>
         </div>
         <span

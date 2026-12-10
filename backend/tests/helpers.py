@@ -130,6 +130,34 @@ def vulnerable_python_project() -> dict[str, str]:
     }
 
 
+def layered_python_project() -> dict[str, str]:
+    """Fixture with a controller importing a repository directly."""
+
+    return {
+        "requirements.txt": "fastapi==0.115.0\n",
+        "app/__init__.py": "",
+        "app/api/__init__.py": "",
+        "app/services/__init__.py": "",
+        "app/repositories/__init__.py": "",
+        "app/api/orders.py": (
+            "from app.repositories.order_repo import OrderRepository\n\n"
+            "class OrderController:\n"
+            "    def __init__(self):\n"
+            "        self.repo = OrderRepository()\n"
+        ),
+        "app/services/order_service.py": (
+            "from app.repositories.order_repo import OrderRepository\n\n"
+            "def run():\n"
+            "    return OrderRepository()\n"
+        ),
+        "app/repositories/order_repo.py": (
+            "class OrderRepository:\n"
+            "    def all(self):\n"
+            "        return []\n"
+        ),
+    }
+
+
 def unused_import_project() -> dict[str, str]:
     """Fixture with exactly one safely patchable F401 finding."""
 

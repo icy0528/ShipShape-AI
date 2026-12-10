@@ -35,6 +35,7 @@ import {
 } from '../hooks/useScans'
 import { formatDate, formatNumber } from '../utils/format'
 import { ApprovalCard } from './ApprovalCard'
+import { ArchitectureRulesPanel } from './ArchitectureRulesPanel'
 import { BlueprintPanel } from './BlueprintPanel'
 import { FindingDetail } from './FindingDetail'
 import { FindingList } from './FindingList'
@@ -403,6 +404,10 @@ export function ReviewPanel({
 
         {tab === 'architecture' && scan ? (
           <div className="space-y-4">
+            <ArchitectureRulesPanel
+              projectId={project.id}
+              inferredLayers={Object.keys(scan.structure_profile?.layers ?? {})}
+            />
             <StructurePanel
               profile={scan.structure_profile ?? null}
               findings={structureFindings}

@@ -84,6 +84,18 @@ def read_source_line(
 
 
 @dataclass(frozen=True)
+class ArchitectureConfig:
+    """Project-declared layer mapping and dependency rules."""
+
+    source: str = "builtin-default"
+    version: int = 0
+    confirmed: bool = False
+    layers: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    allowed_edges: tuple[tuple[str, str], ...] = ()
+    forbidden_edges: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True)
 class AnalyzerContext:
     project_path: Path
     profile: ProjectProfile
@@ -93,6 +105,7 @@ class AnalyzerContext:
     structure_min_duplicate_lines: int = 8
     structure_max_duplicate_clusters: int = 20
     structure_max_dead_functions: int = 20
+    architecture: ArchitectureConfig = field(default_factory=ArchitectureConfig)
 
 
 @dataclass

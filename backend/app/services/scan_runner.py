@@ -8,12 +8,13 @@ import uuid
 from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
-from sqlalchemy import delete, func, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.analyzers.base import Analyzer, AnalyzerContext, AnalyzerResult, sanitize_text
 from app.analyzers.registry import AnalyzerRegistry
 from app.core.config import Settings
+from app.models.architecture import ProjectArchitectureRule
 from app.models.project import Project
 from app.models.scan import (
     Finding,
@@ -23,6 +24,7 @@ from app.models.scan import (
     ScanStatus,
 )
 from app.schemas.project import ProjectProfile
+from app.services.architecture_rules import build_config
 from app.services.project_storage import ProjectStorage
 from app.services.scan_events import ScanEventService
 
@@ -144,6 +146,11 @@ class ScanRunner:
             )
             await session.commit()
 
+            architecture_rule = await session.scalar(
+                select(ProjectArchitectureRule).where(
+                    ProjectArchitectureRule.project_id == project.id
+                )
+            )
             context = AnalyzerContext(
                 project_path=project_path,
                 profile=profile,
@@ -162,6 +169,7 @@ class ScanRunner:
                 structure_max_dead_functions=(
                     self._settings.structure_max_dead_functions
                 ),
+                architecture=build_config(architecture_rule),
             )
             analyzers = self._registry.analyzers
             results: list[AnalyzerResult] = []

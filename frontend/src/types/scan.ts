@@ -236,6 +236,9 @@ export interface StructureProfile {
   dead_code_candidates: number
   truncated: boolean
   inferred: boolean
+  config_source?: string
+  config_version?: number
+  config_confirmed?: boolean
   rules: StructureRuleSummary[]
   limitations: string[]
 }

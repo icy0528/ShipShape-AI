@@ -18,7 +18,7 @@ async def test_ready_reports_database_and_schema(
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ready"
-    assert body["schema_revision"] == "0009_structure"
+    assert body["schema_revision"] == "0010_architecture_rules"
     assert body["ai_analysis_enabled"] is False
     assert body["duration_ms"] >= 0
 

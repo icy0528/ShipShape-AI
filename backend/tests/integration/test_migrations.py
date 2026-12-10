@@ -146,10 +146,17 @@ async def test_initial_migration_is_applied(migrated_database) -> None:
                     text("SELECT to_regclass('public.chat_messages')")
                 )
             ).scalar_one()
+            architecture_table = (
+                await connection.execute(
+                    text(
+                        "SELECT to_regclass('public.project_architecture_rules')"
+                    )
+                )
+            ).scalar_one()
     finally:
         await engine.dispose()
 
-    assert revision == "0009_structure"
+    assert revision == "0010_architecture_rules"
     assert table == "app_metadata"
     assert [row[0] for row in columns] == [
         "id",
@@ -220,6 +227,7 @@ async def test_initial_migration_is_applied(migrated_database) -> None:
     assert security_audit_table == "security_audit_events"
     assert chat_threads_table == "chat_threads"
     assert chat_messages_table == "chat_messages"
+    assert architecture_table == "project_architecture_rules"
 
 
 def test_migrations_are_idempotent(migrated_database) -> None:
