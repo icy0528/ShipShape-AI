@@ -88,11 +88,16 @@ def _edges(raw: Any) -> tuple[tuple[str, str], ...]:
 def _architecture(raw: Any) -> ArchitectureConfig:
     if not isinstance(raw, dict):
         return ArchitectureConfig()
-    layers = {
-        str(layer): tuple(str(value) for value in values)
-        for layer, values in (raw.get("layers") or {}).items()
-        if isinstance(values, list)
-    }
+    raw_layers = raw.get("layers")
+    layers = (
+        {
+            str(layer): tuple(str(value) for value in values)
+            for layer, values in raw_layers.items()
+            if isinstance(values, list)
+        }
+        if isinstance(raw_layers, dict)
+        else {}
+    )
     return ArchitectureConfig(
         source=str(raw.get("source") or "builtin-default"),
         version=int(raw.get("version") or 0),

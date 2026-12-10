@@ -1,0 +1,31 @@
+# Incremental structure review for pull requests.
+# Optional committed baseline: .shipshape/baseline.json, generated with
+#   python -m app.cli structure-ci --path . --write-baseline .shipshape/baseline.json \
+#     --exclude backend/evals --fail-on none
+name: Structure review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend
+        run: pip install ./backend
+      - name: Run incremental structure review
+        run: >
+          python -m app.cli structure-ci
+          --path .
+          --base ${{ github.event.pull_request.base.sha }}
+          --exclude backend/evals
+          --fail-on medium
