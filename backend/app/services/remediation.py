@@ -137,10 +137,16 @@ async def generate_plan(
         else "info"
     )
     inferred = sum(1 for finding in findings if finding.evidence_kind == "inferred")
+    manual_approvals = sum(1 for action in actions if action.approval_required)
     summary = (
         f"基于 {len(findings)} 项发现生成 {len(actions)} 个动作建议"
         + (f"（其中 {inferred} 项来自模型推断）" if inferred else "")
-        + "。生成计划不会修改代码；获批后才在隔离副本中执行并验证。"
+        + (
+            f"；{manual_approvals} 个架构类人工方案需审批确认，确认后不会自动修改代码"
+            if manual_approvals
+            else ""
+        )
+        + "。生成计划不会修改代码；获批的补丁才在隔离副本中执行并验证。"
     )
     plan = RemediationPlan(
         scan_id=scan_id,

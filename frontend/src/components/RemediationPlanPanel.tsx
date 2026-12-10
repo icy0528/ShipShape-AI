@@ -65,7 +65,9 @@ export function RemediationPlanPanel({
               risk: {plan.risk_level}
             </span>
             <span className="rounded border border-amber-400/20 bg-amber-400/[0.05] px-1.5 py-0.5 text-amber-200">
-              审批后仅在隔离副本执行
+              {plan.actions.some((action) => action.patch)
+                ? '获批补丁仅在隔离副本执行'
+                : '人工方案 · 确认后不修改代码'}
             </span>
           </div>
 
@@ -83,6 +85,11 @@ export function RemediationPlanPanel({
                           <span className="text-xs font-medium text-mist-100">
                             {action.title}
                           </span>
+                          {action.approval_required ? (
+                            <span className="rounded border border-amber-400/25 bg-amber-400/[0.05] px-1.5 py-0.5 text-[9px] text-amber-200">
+                              人工方案 · 需审批确认
+                            </span>
+                          ) : null}
                         </div>
                         <p className="mt-1 truncate font-mono text-[10px] text-mist-500">
                           {action.target_files.length > 0
@@ -107,6 +114,11 @@ export function RemediationPlanPanel({
                             {action.patch.summary || '仅在审批后应用于隔离副本'}
                           </p>
                         </div>
+                      ) : action.approval_required ? (
+                        <p className="rounded border border-amber-400/20 bg-amber-400/[0.04] px-3 py-2 text-amber-200/80">
+                          该架构类修复为人工方案。审批只确认方案，不会修改代码；
+                          请按步骤人工实施后重新扫描验证。
+                        </p>
                       ) : (
                         <p className="text-mist-500">没有安全的结构化补丁，需要人工处理。</p>
                       )}
@@ -143,7 +155,8 @@ export function RemediationPlanPanel({
       )}
 
       <p className="border-t border-white/[0.06] px-5 py-3 text-[10px] leading-relaxed text-mist-500">
-        计划本身不会修改文件。只有获批的结构化补丁才会写入隔离副本，并经过测试与复扫验证。
+        计划本身不会修改文件。只有获批的结构化补丁才会写入隔离副本，并经过测试与复扫验证；
+        人工方案获批后仅记录确认，不会自动修改代码。
       </p>
     </section>
   )

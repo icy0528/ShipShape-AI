@@ -607,7 +607,7 @@ class WorkflowService:
                 )
                 return {"policy_status": "blocked"}
 
-            if not evaluation.executable:
+            if not evaluation.approval_items:
                 plan.status = "manual_only"
                 scan.current_stage = "policy_no_action"
                 scan.progress = 99
@@ -685,7 +685,14 @@ class WorkflowService:
             approvals = await list_scan_approvals(session, scan_id)
             if scan is None or plan is None:
                 raise RuntimeError("scan or plan disappeared")
-            if any(approval.status == "rejected" for approval in approvals):
+            current_hashes = {
+                item.action_hash for item in evaluation.approval_items
+            }
+            if any(
+                approval.status == "rejected"
+                and approval.action_hash in current_hashes
+                for approval in approvals
+            ):
                 plan.status = "rejected"
                 scan.status = "blocked"
                 scan.current_stage = "approval_rejected"
@@ -704,12 +711,49 @@ class WorkflowService:
                 approval
                 for approval in approvals
                 if approval.status == "approved"
+                and approval.action_hash in current_hashes
             ]
             if not approved:
                 plan.status = "manual_only"
                 scan.current_stage = "policy_no_action"
                 await session.commit()
                 return {"policy_status": "no_action"}
+
+            executable_hashes = {
+                item.action_hash for item in evaluation.executable
+            }
+            approved_executable = [
+                approval
+                for approval in approved
+                if approval.action_hash in executable_hashes
+            ]
+            if not approved_executable:
+                plan.status = "manual_approved"
+                scan.current_stage = "manual_remediation_approved"
+                scan.progress = 99
+                session.add(
+                    AuditEvent(
+                        scan_id=scan_id,
+                        actor_type="system",
+                        actor_id="policy",
+                        action="policy.manual_approved",
+                        target_type="plan",
+                        target_id=str(plan.id),
+                        details={"approved": len(approved)},
+                    )
+                )
+                await session.commit()
+                await self._emit(
+                    scan_id,
+                    "scan.stage_completed",
+                    stage="policy_gate",
+                    status="manual_approved",
+                    summary=(
+                        f"{len(approved)} 个人工修复方案已确认；"
+                        "未修改任何代码，请人工实施后重新扫描。"
+                    ),
+                )
+                return {"policy_status": "manual_approved"}
 
             plan.status = "approved"
             scan.status = "running"
@@ -732,12 +776,13 @@ class WorkflowService:
                 "scan.stage_completed",
                 stage="policy_gate",
                 status="approved",
-                summary=f"{len(approved)} 个动作已获批准，进入隔离副本执行。",
+                summary=f"{len(approved_executable)} 个补丁已获批准，进入隔离副本执行。",
             )
             return {
                 "policy_status": "approved",
                 "approved_indices": sorted(
-                    approval.action_index for approval in approved
+                    approval.action_index
+                    for approval in approved_executable
                 ),
             }
 

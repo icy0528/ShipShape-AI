@@ -207,6 +207,9 @@ class RemediationAction(BaseModel):
     finding_id: str | None = None
     title: str
     severity: Severity
+    category: str | None = None
+    source_tool: str | None = None
+    rule_id: str | None = None
     target_files: list[str] = Field(default_factory=list)
     strategy: str
     side_effects: list[str] = Field(default_factory=list)
@@ -214,6 +217,7 @@ class RemediationAction(BaseModel):
     test_plan: list[str] = Field(default_factory=list)
     rollback_plan: str
     auto_fix_allowed: bool = False
+    approval_required: bool = False
     patch: PatchProposal | None = None
 
 

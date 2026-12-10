@@ -41,7 +41,13 @@ class PolicyEvaluation:
 
     @property
     def requires_approval(self) -> bool:
-        return any(item.requires_approval for item in self.executable)
+        return any(item.requires_approval for item in self.items)
+
+    @property
+    def approval_items(self) -> list[PolicyItem]:
+        """Executable patches plus manual structural plans needing sign-off."""
+
+        return [item for item in self.items if item.requires_approval]
 
 
 def action_hash(
@@ -74,6 +80,7 @@ def evaluate_plan(
     for index, raw in enumerate(plan.actions or []):
         action = RemediationAction.model_validate(raw)
         if action.patch is None:
+            manual_approval = action.approval_required
             items.append(
                 PolicyItem(
                     index=index,
@@ -85,10 +92,15 @@ def evaluate_plan(
                         index=index,
                         action=action,
                     ),
-                    level="manual",
+                    level="manual_approval" if manual_approval else "manual",
                     executable=False,
-                    requires_approval=False,
-                    reason="没有安全的结构化补丁，需人工处理。",
+                    requires_approval=manual_approval,
+                    reason=(
+                        "架构类结构修复为人工方案，需确认后由人工实施；"
+                        "系统不会修改代码。"
+                        if manual_approval
+                        else "没有安全的结构化补丁，需人工处理。"
+                    ),
                 )
             )
             continue

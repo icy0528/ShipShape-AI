@@ -37,9 +37,11 @@ export function ApprovalCard({
     target_files?: string[]
     strategy?: string
     required_permission?: string
+    approval_required?: boolean
     patch?: { file_path?: string; summary?: string; line_start?: number }
   }
   const pending = approval.status === 'pending'
+  const manual = snapshot.approval_required === true
 
   return (
     <article className="panel overflow-hidden">
@@ -51,7 +53,7 @@ export function ApprovalCard({
             {STATUS_LABELS[approval.status]}
           </span>
           <span className="font-mono text-[10px] text-mist-500">
-            L2 · plan v{approval.plan_version}
+            {manual ? '人工确认' : 'L2'} · plan v{approval.plan_version}
           </span>
           <span className="ml-auto inline-flex items-center gap-1 font-mono text-[10px] text-mist-500">
             <Clock3 size={11} aria-hidden="true" />
@@ -84,6 +86,12 @@ export function ApprovalCard({
 
         {snapshot.strategy ? (
           <p className="text-[11px] leading-relaxed text-mist-500">{snapshot.strategy}</p>
+        ) : null}
+
+        {manual ? (
+          <p className="rounded-md border border-amber-400/20 bg-amber-400/[0.04] px-3 py-2 text-[11px] leading-relaxed text-amber-200/80">
+            该审批只确认人工修复方案，不会修改任何文件。请按计划人工实施后重新扫描验证。
+          </p>
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3">
@@ -121,7 +129,7 @@ export function ApprovalCard({
                   onClick={() => setConfirming('approved')}
                 >
                   <Check size={13} aria-hidden="true" />
-                  批准
+                  {manual ? '确认方案' : '批准'}
                 </button>
                 <button
                   type="button"
@@ -152,7 +160,7 @@ export function ApprovalCard({
         {approval.status === 'rejected' ? (
           <p className="inline-flex items-center gap-1.5 text-[11px] text-rose-300">
             <ShieldAlert size={12} aria-hidden="true" />
-            拒绝后不会执行任何补丁。
+            {manual ? '拒绝后不会记录该修复方案。' : '拒绝后不会执行任何补丁。'}
           </p>
         ) : null}
       </div>

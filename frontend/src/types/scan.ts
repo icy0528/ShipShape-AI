@@ -62,6 +62,9 @@ export interface RemediationAction {
   finding_id: string | null
   title: string
   severity: Severity
+  category?: string | null
+  source_tool?: string | null
+  rule_id?: string | null
   target_files: string[]
   strategy: string
   side_effects: string[]
@@ -69,6 +72,7 @@ export interface RemediationAction {
   test_plan: string[]
   rollback_plan: string
   auto_fix_allowed: boolean
+  approval_required?: boolean
   patch: PatchProposal | null
 }
 

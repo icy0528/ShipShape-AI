@@ -280,7 +280,7 @@ async def test_workflow_persists_structure_triage_without_touching_findings(
     await runner.run(uuid.UUID(scan_id))
 
     detail = (await client.get(f"/api/v1/scans/{scan_id}")).json()["data"]
-    assert detail["status"] == "completed"
+    assert detail["status"] == "waiting_for_approval"
     assert len(detail["agent_runs"]) == 4
 
     triage = detail["structure_triage"]

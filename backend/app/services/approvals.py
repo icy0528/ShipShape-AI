@@ -58,7 +58,7 @@ async def create_or_reuse_approvals(
     expiry_minutes: int,
 ) -> list[ApprovalRequest]:
     now = datetime.now(UTC)
-    current_hashes = {item.action_hash for item in evaluation.executable}
+    current_hashes = {item.action_hash for item in evaluation.approval_items}
 
     existing = list(
         (
@@ -75,7 +75,7 @@ async def create_or_reuse_approvals(
             approval.decision_at = now
 
     approvals: list[ApprovalRequest] = []
-    for item in evaluation.executable:
+    for item in evaluation.approval_items:
         approval = by_hash.get(item.action_hash)
         if approval is not None and approval.status == "approved":
             approvals.append(approval)

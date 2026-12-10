@@ -242,38 +242,62 @@ def _positive_int(value: object) -> int | None:
 def action_for_finding(
     finding: Finding, patch: PatchProposal | None = None
 ) -> RemediationAction:
+    # Architecture findings are high-risk refactors: approval confirms the
+    # manual plan only and never applies a patch to the project.
+    approval_required = (
+        patch is None
+        and finding.source_tool == "structure"
+        and finding.category == "architecture"
+    )
+    if patch:
+        strategy = (
+            "在隔离副本中移除该行未使用导入；审批通过后执行，原始项目保持不变。"
+        )
+        side_effects = [
+            "补丁只应用于隔离工作副本；原始项目保持不变。",
+            "应用前需要审批；失败时保留失败记录。",
+        ]
+        test_plan = [
+            "运行固定编译检查。",
+            "如果项目包含测试，在隔离副本中运行 pytest。",
+            "对修改文件重新运行 Ruff。",
+        ]
+        rollback_plan = "在隔离副本中应用补丁；原始项目保留用于回滚。"
+    elif approval_required:
+        strategy = finding.recommended_action
+        side_effects = [
+            "批准只确认人工修复方案，不会修改任何文件或自动重构。",
+            "修复需由人工实施，并重新扫描确认该结构发现不再出现。",
+        ]
+        test_plan = [
+            "按方案由人工完成结构调整。",
+            "重新扫描项目，确认该架构发现已消除。",
+        ]
+        rollback_plan = "修复前使用版本控制保留基线；本系统不执行自动回滚。"
+    else:
+        strategy = finding.recommended_action
+        side_effects = [
+            "计划本身不修改文件；获批后才在隔离副本执行。",
+            "没有安全的结构化补丁，需人工处理。",
+        ]
+        test_plan = ["需要人工修改并重新扫描。"]
+        rollback_plan = "在隔离副本中应用补丁；原始项目保留用于回滚。"
     return RemediationAction(
         finding_id=str(finding.id),
         title=finding.title,
         severity=finding.severity,  # type: ignore[arg-type]
+        category=finding.category,
+        source_tool=finding.source_tool,
+        rule_id=finding.rule_id,
         target_files=[finding.file_path] if finding.file_path else [],
-        strategy=(
-            "在隔离副本中移除该行未使用导入；审批通过后执行，原始项目保持不变。"
-            if patch
-            else finding.recommended_action
-        ),
-        side_effects=(
-            [
-                "补丁只应用于隔离工作副本；原始项目保持不变。",
-                "应用前需要审批；失败时保留失败记录。",
-            ]
-            if patch
-            else [
-                "计划本身不修改文件；获批后才在隔离副本执行。",
-                "没有安全的结构化补丁，需人工处理。",
-            ]
-        ),
-        required_permission="L2" if patch else "manual",
-        test_plan=(
-            [
-                "运行固定编译检查。",
-                "如果项目包含测试，在隔离副本中运行 pytest。",
-                "对修改文件重新运行 Ruff。",
-            ]
-            if patch
-            else ["需要人工修改并重新扫描。"]
-        ),
-        rollback_plan="在隔离副本中应用补丁；原始项目保留用于回滚。",
+        strategy=strategy,
+        side_effects=side_effects,
+        required_permission="L2"
+        if patch
+        else ("manual_approval" if approval_required else "manual"),
+        test_plan=test_plan,
+        rollback_plan=rollback_plan,
         auto_fix_allowed=patch is not None,
+        approval_required=approval_required,
         patch=patch,
     )
