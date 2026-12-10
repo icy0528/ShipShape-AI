@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.audit import AGENT_SPECS, AgentRunResult, AgentSpec, run_agent
 from app.agents.context import build_project_context
+from app.agents.structure_triage import run_structure_triage
 from app.core.config import Settings
 from app.execution.executor import RestrictedExecutor
 from app.llm.base import LLMProvider
@@ -54,6 +55,7 @@ class WorkflowState(TypedDict, total=False):
     project_path: str
     profile: dict[str, Any]
     deterministic_findings: list[dict[str, Any]]
+    structure_triage: dict[str, Any] | None
     agent_results: Annotated[list[dict[str, Any]], operator.add]
     consolidated: int
     plan_id: str
@@ -229,6 +231,7 @@ class WorkflowService:
         builder.add_node("intake_project", self._intake)
         builder.add_node("inspect_project", self._inspect)
         builder.add_node("run_deterministic_scans", self._load_deterministic)
+        builder.add_node("structure_triage", self._structure_triage)
         builder.add_node("parallel_agent_audit", self._agent_stage)
         for spec in AGENT_SPECS:
             builder.add_node(f"agent_{spec.name}", self._agent_node(spec))
@@ -240,7 +243,8 @@ class WorkflowService:
         builder.add_edge(START, "intake_project")
         builder.add_edge("intake_project", "inspect_project")
         builder.add_edge("inspect_project", "run_deterministic_scans")
-        builder.add_edge("run_deterministic_scans", "parallel_agent_audit")
+        builder.add_edge("run_deterministic_scans", "structure_triage")
+        builder.add_edge("structure_triage", "parallel_agent_audit")
         builder.add_conditional_edges("parallel_agent_audit", self._fan_out)
         builder.add_edge(
             [f"agent_{spec.name}" for spec in AGENT_SPECS], "consolidate_findings"
@@ -265,6 +269,7 @@ class WorkflowService:
             if project is None:
                 raise RuntimeError("project does not exist")
             scan.project_profile = project.profile
+            scan.structure_triage = None
             await session.execute(
                 delete(ScanAgentRun).where(ScanAgentRun.scan_id == scan_id)
             )
@@ -306,12 +311,17 @@ class WorkflowService:
             items = [
                 {
                     "title": item.title,
+                    "category": item.category,
                     "severity": item.severity,
                     "file_path": item.file_path,
                     "line_start": item.line_start,
                     "description": item.description,
+                    "evidence": item.evidence,
+                    "confidence": item.confidence,
                     "rule_id": item.rule_id,
                     "source_tool": item.source_tool,
+                    "fingerprint": item.fingerprint,
+                    "details": item.details or {},
                 }
                 for item in findings
             ]
@@ -322,9 +332,42 @@ class WorkflowService:
                 96,
                 "run_deterministic_scans",
                 "completed",
-                summary=f"已加载 {len(items)} 条确定性发现，进入多 Agent 审查。",
+                summary=f"已加载 {len(items)} 条确定性发现，进入结构解读与多 Agent 审查。",
             )
         return {"deterministic_findings": items}
+
+    async def _structure_triage(self, state: WorkflowState) -> dict[str, Any]:
+        """Classify structure findings with the LLM without touching them."""
+
+        scan_id = uuid.UUID(state["scan_id"])
+        structure_findings = [
+            item
+            for item in (state.get("deterministic_findings") or [])
+            if str(item.get("source_tool") or "") == "structure"
+        ]
+        result = await run_structure_triage(
+            self._provider,
+            structure_findings,
+            Path(state["project_path"]),
+            self._settings,
+        )
+        async with self._session_factory() as session:
+            scan = await session.get(Scan, scan_id)
+            if scan is not None:
+                scan.structure_triage = result
+                await session.commit()
+        await self._emit(
+            scan_id,
+            "scan.stage_completed",
+            stage="structure_triage",
+            status=str(result.get("status") or "completed"),
+            summary=(
+                f"结构发现 AI 解读：{result.get('status')}，"
+                f"{len(result.get('items') or [])} 条已分类。"
+            ),
+            payload={"stats": result.get("stats") or {}},
+        )
+        return {"structure_triage": result}
 
     async def _agent_stage(self, state: WorkflowState) -> dict[str, Any]:
         scan_id = uuid.UUID(state["scan_id"])

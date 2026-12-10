@@ -156,6 +156,9 @@ class Scan(Base, TimestampMixin):
     structure_profile: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB, nullable=True
     )
+    structure_triage: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB, nullable=True
+    )
 
     def __repr__(self) -> str:  # pragma: no cover - debugging helper
         return f"Scan(id={self.id!s}, status={self.status!r})"

@@ -8,6 +8,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, computed_field
 
+from app.schemas.structure import StructureTriageData
+
 ScanStatus = Literal[
     "queued",
     "running",
@@ -133,6 +135,7 @@ class ScanDetail(ScanSummary):
     error_summary: str | None = None
     ai_error: str | None = None
     structure_profile: dict[str, Any] | None = None
+    structure_triage: StructureTriageData | None = None
     analyzer_runs: list[AnalyzerRunSummary] = Field(default_factory=list)
     agent_runs: list[AgentRunSummary] = Field(default_factory=list)
     remediation_plan: RemediationPlanData | None = None

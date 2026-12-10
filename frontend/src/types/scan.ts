@@ -149,6 +149,7 @@ export interface ScanDetail extends ScanSummary {
   error_summary: string | null
   ai_error: string | null
   structure_profile: StructureProfile | null
+  structure_triage: StructureTriage | null
   analyzer_runs: AnalyzerRun[]
   agent_runs: AgentRun[]
   remediation_plan: RemediationPlan | null
@@ -241,4 +242,34 @@ export interface StructureProfile {
   config_confirmed?: boolean
   rules: StructureRuleSummary[]
   limitations: string[]
+}
+
+export type TriageStatus = 'not_run' | 'completed' | 'skipped' | 'failed'
+
+export interface StructureTriageItem {
+  finding_ref: string
+  title: string
+  severity: string
+  rule_id: string
+  file_path: string | null
+  line_start: number | null
+  is_actionable: boolean
+  confidence: 'high' | 'medium' | 'low'
+  evidence_refs: string[]
+  suggestion: string
+  reason: string
+  manual_review_required: boolean
+}
+
+export interface StructureTriage {
+  status: TriageStatus
+  provider: string | null
+  model: string | null
+  duration_ms: number | null
+  summary: string
+  items: StructureTriageItem[]
+  limitations: string[]
+  stats: Record<string, number>
+  error_summary: string | null
+  generated_at: string | null
 }

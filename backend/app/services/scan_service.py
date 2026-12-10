@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from pydantic import ValidationError
 from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,6 +35,7 @@ from app.schemas.scan import (
     ScanSummary,
     VerificationData,
 )
+from app.schemas.structure import StructureTriageData
 from app.services.approvals import approval_to_data, list_scan_approvals
 from app.services.remediation import get_latest_plan, plan_to_data
 
@@ -61,6 +63,15 @@ def build_scan_summary(
     )
 
 
+def _triage_data(raw: dict[str, Any] | None) -> StructureTriageData | None:
+    if not raw:
+        return None
+    try:
+        return StructureTriageData.model_validate(raw)
+    except ValidationError:
+        return None
+
+
 def build_scan_detail(
     scan: Scan,
     project_name: str,
@@ -78,6 +89,7 @@ def build_scan_detail(
         error_summary=scan.error_summary,
         ai_error=scan.ai_error,
         structure_profile=scan.structure_profile,
+        structure_triage=_triage_data(scan.structure_triage),
         analyzer_runs=[
             AnalyzerRunSummary(
                 tool_name=run.tool_name,

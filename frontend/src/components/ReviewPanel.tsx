@@ -44,6 +44,7 @@ import { RemediationPlanPanel } from './RemediationPlanPanel'
 import { RiskDiffPanel } from './RiskDiffPanel'
 import { ScanStatusBadge } from './ScanStatusBadge'
 import { StructurePanel } from './StructurePanel'
+import { StructureTriagePanel } from './StructureTriagePanel'
 
 export type ReviewTab = 'overview' | 'findings' | 'remediation' | 'architecture' | 'report'
 
@@ -416,6 +417,14 @@ export function ReviewPanel({
                 onTabChange('findings')
               }}
               onOpenFindings={() => onTabChange('findings')}
+            />
+            <StructureTriagePanel
+              triage={scan.structure_triage}
+              findings={structureFindings}
+              onSelectFinding={(finding) => {
+                onSelectFinding(finding)
+                onTabChange('findings')
+              }}
             />
             {report?.blueprint ? (
               <BlueprintPanel blueprint={report.blueprint} />

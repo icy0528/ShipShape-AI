@@ -62,6 +62,14 @@ async def test_initial_migration_is_applied(migrated_database) -> None:
             scans_table = (
                 await connection.execute(text("SELECT to_regclass('public.scans')"))
             ).scalar_one()
+            scan_columns = (
+                await connection.execute(
+                    text(
+                        "SELECT column_name FROM information_schema.columns "
+                        "WHERE table_name = 'scans' ORDER BY ordinal_position"
+                    )
+                )
+            ).scalars().all()
             findings_table = (
                 await connection.execute(text("SELECT to_regclass('public.findings')"))
             ).scalar_one()
@@ -156,7 +164,7 @@ async def test_initial_migration_is_applied(migrated_database) -> None:
     finally:
         await engine.dispose()
 
-    assert revision == "0010_architecture_rules"
+    assert revision == "0011_structure_triage"
     assert table == "app_metadata"
     assert [row[0] for row in columns] == [
         "id",
@@ -185,6 +193,8 @@ async def test_initial_migration_is_applied(migrated_database) -> None:
     assert dict(project_columns)["profile"] == "jsonb"
 
     assert scans_table == "scans"
+    assert "structure_profile" in scan_columns
+    assert "structure_triage" in scan_columns
     assert findings_table == "findings"
     assert runs_table == "scan_analyzer_runs"
     assert [row[0] for row in finding_columns] == [
