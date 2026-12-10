@@ -1,4 +1,4 @@
-import { Activity, FolderGit2, History, LogOut, ShieldCheck } from 'lucide-react'
+import { Activity, FolderGit2, Gauge, History, LogOut, ShieldCheck } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 
 import { useAuth } from '../auth/AuthContext'
@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext'
 const NAV_ITEMS = [
   { label: 'Projects', sublabel: '项目', to: '/projects', icon: FolderGit2 },
   { label: 'History', sublabel: '历史审查', to: '/history', icon: History },
+  { label: 'Quality', sublabel: '规则准确率', to: '/evaluation', icon: Gauge },
 ]
 
 function navClass({ isActive }: { isActive: boolean }): string {

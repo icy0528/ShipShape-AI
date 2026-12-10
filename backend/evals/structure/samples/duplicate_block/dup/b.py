@@ -1,0 +1,9 @@
+first = 1
+second = first + 1
+third = second + 2
+fourth = third + 3
+fifth = fourth + 4
+sixth = fifth + 5
+seventh = sixth + 6
+eighth = seventh + 7
+ninth = eighth + 8

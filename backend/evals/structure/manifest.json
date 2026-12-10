@@ -1,0 +1,106 @@
+{
+  "name": "structure-rules-v1",
+  "version": 1,
+  "description": "标注的结构规则评测集：覆盖分层违规、自定义禁止依赖、循环依赖、重复代码、死代码与无发现对照组。",
+  "samples": [
+    {
+      "id": "layer_controller_to_repository",
+      "role": "positive",
+      "project": "samples/layer_controller_to_repository",
+      "expected": [
+        {
+          "rule_id": "arch.layer.controller_to_repository",
+          "file_path": "app/api/orders.py"
+        }
+      ],
+      "notes": "入口层直接导入数据访问层，命中内置禁止依赖。"
+    },
+    {
+      "id": "layer_repository_to_service",
+      "role": "positive",
+      "project": "samples/layer_repository_to_service",
+      "expected": [
+        {
+          "rule_id": "arch.layer.repository_to_service",
+          "file_path": "app/repositories/order_repo.py"
+        }
+      ],
+      "notes": "数据访问层反向导入业务层。"
+    },
+    {
+      "id": "custom_forbidden_dependency",
+      "role": "positive",
+      "project": "samples/custom_forbidden_dependency",
+      "architecture": {
+        "source": "project-confirmed",
+        "version": 1,
+        "confirmed": true,
+        "layers": {
+          "controller": ["app/web"],
+          "repository": ["app/data"]
+        },
+        "allowed_edges": [],
+        "forbidden_edges": [["controller", "repository"]]
+      },
+      "expected": [
+        {
+          "rule_id": "arch.layer.forbidden_dependency",
+          "file_path": "app/web/handler.py"
+        }
+      ],
+      "notes": "项目确认的自定义层前缀与禁止依赖。"
+    },
+    {
+      "id": "module_cycle",
+      "role": "positive",
+      "project": "samples/module_cycle",
+      "expected": [
+        {
+          "rule_id": "arch.cycle.module"
+        }
+      ],
+      "notes": "两个 Python 模块互相导入。"
+    },
+    {
+      "id": "package_cycle",
+      "role": "positive",
+      "project": "samples/package_cycle",
+      "expected": [
+        {
+          "rule_id": "arch.cycle.package"
+        }
+      ],
+      "notes": "两个 Java 包互相导入。"
+    },
+    {
+      "id": "duplicate_block",
+      "role": "positive",
+      "project": "samples/duplicate_block",
+      "expected": [
+        {
+          "rule_id": "dup.block"
+        }
+      ],
+      "notes": "两个文件包含完全一致的 9 行代码块。"
+    },
+    {
+      "id": "dead_function",
+      "role": "positive",
+      "project": "samples/dead_function",
+      "expected": [
+        {
+          "rule_id": "dead.function.suspected",
+          "file_path": "app/helpers.py"
+        }
+      ],
+      "notes": "函数在静态引用中没有任何调用方。"
+    },
+    {
+      "id": "clean_layered_project",
+      "role": "control",
+      "project": "samples/clean_layered_project",
+      "expected": [],
+      "notes": "入口层只依赖 Service，无循环、重复或死代码，作为误报对照。"
+    }
+  ]
+}

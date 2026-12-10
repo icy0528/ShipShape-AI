@@ -16,6 +16,7 @@ RUN addgroup --system app && adduser --system --ingroup app --home /app app \
 
 COPY pyproject.toml ./
 COPY app ./app
+COPY evals ./evals
 COPY migrations ./migrations
 COPY alembic.ini entrypoint.sh ./
 

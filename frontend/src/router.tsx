@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom'
 
 import { RequireAuth } from './auth/RequireAuth'
 import AppShell from './layouts/AppShell'
+import EvaluationPage from './pages/EvaluationPage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
 import ProjectsPage from './pages/ProjectsPage'
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
       { path: 'projects', element: <ProjectsPage /> },
       { path: 'projects/:projectId', element: <WorkspacePage /> },
       { path: 'history', element: <ReviewHistoryPage /> },
+      { path: 'evaluation', element: <EvaluationPage /> },
       { path: 'status', element: <SystemStatusPage /> },
       { path: 'scans', element: <ToHistory /> },
       { path: 'scans/:scanId', element: <ScanLegacyRedirect /> },
