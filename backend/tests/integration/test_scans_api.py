@@ -94,7 +94,7 @@ async def test_scan_flow_persists_real_findings(
     rules = {finding["rule_id"] for finding in data["items"]}
     assert {"B105", "B602", "B307", "F821"} <= rules
     assert all(
-        finding["source_tool"] in {"bandit", "ruff", "structure"}
+        finding["source_tool"] in {"bandit", "ruff", "structure", "dependency"}
         for finding in data["items"]
     )
     assert scan["structure_profile"] is not None
@@ -203,7 +203,7 @@ async def test_scanner_availability_endpoint(client: httpx.AsyncClient) -> None:
     assert tools["bandit"]["status"] == "available"
     assert tools["ruff"]["status"] == "available"
     assert tools["semgrep"]["status"] == "unavailable"
-    assert tools["osv-scanner"]["status"] == "unavailable"
+    assert tools["dependency"]["status"] == "available"
     assert tools["bandit"]["version"]
 
 

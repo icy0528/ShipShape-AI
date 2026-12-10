@@ -877,6 +877,48 @@ async def download_sarif(
     )
 
 
+@router.get(
+    "/scans/{scan_id}/sbom",
+    summary="Download the dependency inventory as CycloneDX SBOM",
+)
+async def download_sbom(
+    scan_id: str,
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(get_current_user),
+) -> Response:
+    scan_uuid = _scan_id(scan_id)
+    await require_scan(session, scan_uuid, user)
+    run = await session.scalar(
+        select(ScanAnalyzerRun)
+        .where(
+            ScanAnalyzerRun.scan_id == scan_uuid,
+            ScanAnalyzerRun.tool_name == "dependency",
+        )
+        .order_by(ScanAnalyzerRun.created_at.desc())
+        .limit(1)
+    )
+    raw_output = (
+        run.raw_output
+        if run is not None and isinstance(run.raw_output, dict)
+        else {}
+    )
+    sbom = raw_output.get("sbom")
+    if not isinstance(sbom, dict):
+        raise NotFoundError(
+            "该扫描没有可用的 SBOM。", code="sbom_not_found"
+        )
+    return Response(
+        content=json.dumps(sbom, ensure_ascii=False, indent=2),
+        media_type="application/vnd.cyclonedx+json",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="shipshape-{scan_uuid}.cdx.json"'
+            ),
+            "Cache-Control": "no-store",
+        },
+    )
+
+
 @router.get("/scans/{scan_id}/fix.patch", summary="Download verified approved source changes")
 async def download_verified_patch(
     request: Request,

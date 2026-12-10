@@ -1,8 +1,8 @@
-# Incremental structure review for pull requests.
+# Incremental engineering review for pull requests.
 # Optional committed baseline: .shipshape/baseline.json, generated with
 #   python -m app.cli structure-ci --path . --write-baseline .shipshape/baseline.json \
 #     --exclude backend/evals --fail-on none
-name: Structure review
+name: Engineering review
 
 on:
   pull_request:
@@ -29,3 +29,8 @@ jobs:
           --base ${{ github.event.pull_request.base.sha }}
           --exclude backend/evals
           --fail-on medium
+      - name: Run dependency review
+        run: >
+          python -m app.cli dependency-ci
+          --path .
+          --fail-on high

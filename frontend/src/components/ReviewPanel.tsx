@@ -37,6 +37,7 @@ import { formatDate, formatNumber } from '../utils/format'
 import { ApprovalCard } from './ApprovalCard'
 import { ArchitectureRulesPanel } from './ArchitectureRulesPanel'
 import { BlueprintPanel } from './BlueprintPanel'
+import { DependencyPanel } from './DependencyPanel'
 import { FindingDetail } from './FindingDetail'
 import { FindingList } from './FindingList'
 import { PatchVerificationPanel } from './PatchVerificationPanel'
@@ -46,13 +47,20 @@ import { ScanStatusBadge } from './ScanStatusBadge'
 import { StructurePanel } from './StructurePanel'
 import { StructureTriagePanel } from './StructureTriagePanel'
 
-export type ReviewTab = 'overview' | 'findings' | 'remediation' | 'architecture' | 'report'
+export type ReviewTab =
+  | 'overview'
+  | 'findings'
+  | 'remediation'
+  | 'architecture'
+  | 'dependencies'
+  | 'report'
 
 const TABS: Array<{ id: ReviewTab; label: string }> = [
   { id: 'overview', label: '概览' },
   { id: 'findings', label: '问题' },
   { id: 'remediation', label: '修复' },
   { id: 'architecture', label: '架构' },
+  { id: 'dependencies', label: '依赖' },
   { id: 'report', label: '报告' },
 ]
 
@@ -401,6 +409,17 @@ export function ReviewPanel({
             ) : null}
             <PatchVerificationPanel patches={scan.patches} verification={scan.verification} />
           </div>
+        ) : null}
+
+        {tab === 'dependencies' && scan ? (
+          <DependencyPanel
+            profile={scan.dependency_profile ?? null}
+            onDownloadSbom={() => {
+              void handleDownload('sbom')
+            }}
+            downloading={downloading === 'sbom'}
+            error={downloadError}
+          />
         ) : null}
 
         {tab === 'architecture' && scan ? (

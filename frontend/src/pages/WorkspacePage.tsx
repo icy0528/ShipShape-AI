@@ -24,6 +24,7 @@ const VALID_TABS: ReviewTab[] = [
   'findings',
   'remediation',
   'architecture',
+  'dependencies',
   'report',
 ]
 

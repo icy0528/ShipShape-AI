@@ -8,8 +8,10 @@ from dataclasses import dataclass, field
 
 from app.analyzers.bandit_analyzer import BanditAnalyzer
 from app.analyzers.base import Analyzer
+from app.analyzers.dependency.analyzer import DependencyAnalyzer
 from app.analyzers.ruff_analyzer import RuffAnalyzer, resolve_ruff_binary, ruff_version
 from app.analyzers.structure.analyzer import StructureAnalyzer
+from app.core.config import Settings
 
 
 @dataclass(frozen=True)
@@ -33,11 +35,33 @@ def _package_version(name: str) -> str | None:
 class AnalyzerRegistry:
     """Owns the deterministic analyzers and reports tool availability."""
 
-    def __init__(self) -> None:
+    def __init__(self, settings: Settings | None = None) -> None:
+        dependency = DependencyAnalyzer(
+            online=settings.dependency_osv_online if settings else False,
+            endpoint=(
+                settings.dependency_osv_url
+                if settings
+                else "https://api.osv.dev/v1/querybatch"
+            ),
+            timeout_seconds=(
+                settings.dependency_osv_timeout_seconds if settings else 10
+            ),
+            cache_dir=settings.dependency_cache_dir if settings else None,
+            cache_ttl_hours=(
+                settings.dependency_cache_ttl_hours if settings else 24
+            ),
+            deny_licenses=(
+                tuple(settings.dependency_deny_licenses) if settings else ()
+            ),
+            max_packages=(
+                settings.dependency_max_packages if settings else 1_000
+            ),
+        )
         self.analyzers: list[Analyzer] = [
             BanditAnalyzer(),
             RuffAnalyzer(),
             StructureAnalyzer(),
+            dependency,
         ]
         self._tools = self._detect_tools()
 
@@ -106,16 +130,19 @@ class AnalyzerRegistry:
                 limitations=["多语言规则扫描尚未提供。"],
             ),
             ToolStatus(
-                name="osv-scanner",
-                label="OSV Scanner",
-                available=False,
+                name="dependency",
+                label="依赖与供应链",
+                available=True,
                 version=None,
                 detail=(
-                    "未接入依赖漏洞扫描；需要受控的漏洞数据库或网络访问，"
-                    "Phase 3 不执行网络查询。"
+                    "解析 Python/npm/Maven 依赖清单，匹配离线 OSV 快照中的"
+                    "已知漏洞，并生成 CycloneDX SBOM。可选在线 OSV。"
                 ),
-                supported_languages=[],
-                limitations=["依赖漏洞与许可证检查尚未提供。"],
+                supported_languages=["python", "javascript", "typescript", "java"],
+                limitations=[
+                    "只匹配精确锁定版本；范围声明不会参与漏洞匹配。",
+                    "离线快照覆盖有限；启用 DEPENDENCY_OSV_ONLINE 可查询完整 OSV。",
+                ],
             ),
         ]
 

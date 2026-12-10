@@ -149,11 +149,29 @@ export interface ScanSummary {
   ai_status: AIStatus
 }
 
+export interface DependencyProfile {
+  status: AnalyzerStatus
+  manifests: string[]
+  ecosystems: Record<string, number>
+  packages: number
+  direct_packages: number
+  unpinned: number
+  vulnerabilities: number
+  severity_counts: Record<string, number>
+  licenses: Record<string, number>
+  deny_licenses: string[]
+  advisory_source: string
+  advisory_generated_at: string | null
+  truncated: boolean
+  limitations: string[]
+}
+
 export interface ScanDetail extends ScanSummary {
   error_summary: string | null
   ai_error: string | null
   structure_profile: StructureProfile | null
   structure_triage: StructureTriage | null
+  dependency_profile: DependencyProfile | null
   analyzer_runs: AnalyzerRun[]
   agent_runs: AgentRun[]
   remediation_plan: RemediationPlan | null

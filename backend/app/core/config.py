@@ -114,6 +114,17 @@ class Settings(BaseSettings):
     structure_min_duplicate_lines: int = Field(default=8, ge=4, le=50)
     structure_max_duplicate_clusters: int = Field(default=20, ge=0, le=200)
     structure_max_dead_functions: int = Field(default=20, ge=0, le=200)
+
+    # --- Dependency and supply-chain analysis (M8) ---
+    dependency_osv_online: bool = False
+    dependency_osv_url: str = "https://api.osv.dev/v1/querybatch"
+    dependency_osv_timeout_seconds: int = Field(default=10, gt=0, le=60)
+    dependency_cache_dir: Path = REPO_ROOT / "var" / "cache" / "osv"
+    dependency_cache_ttl_hours: int = Field(default=24, ge=1, le=24 * 30)
+    dependency_max_packages: int = Field(default=1_000, ge=1, le=10_000)
+    dependency_deny_licenses: Annotated[list[str], NoDecode] = Field(
+        default_factory=list
+    )
     scan_worker_enabled: bool = True
     scan_worker_poll_seconds: float = Field(default=1.0, gt=0, le=30)
 
@@ -155,7 +166,7 @@ class Settings(BaseSettings):
             raise ValueError(f"LOG_LEVEL must be one of {sorted(allowed)}")
         return level
 
-    @field_validator("project_storage_root", "workspace_root")
+    @field_validator("project_storage_root", "workspace_root", "dependency_cache_dir")
     @classmethod
     def _resolve_storage_root(cls, value: Path) -> Path:
         expanded = value.expanduser()
@@ -163,7 +174,7 @@ class Settings(BaseSettings):
             expanded = REPO_ROOT / expanded
         return expanded
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins", "dependency_deny_licenses", mode="before")
     @classmethod
     def _split_cors_origins(cls, value: object) -> object:
         if isinstance(value, str):

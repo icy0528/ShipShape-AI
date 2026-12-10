@@ -136,6 +136,7 @@ class ScanDetail(ScanSummary):
     ai_error: str | None = None
     structure_profile: dict[str, Any] | None = None
     structure_triage: StructureTriageData | None = None
+    dependency_profile: dict[str, Any] | None = None
     analyzer_runs: list[AnalyzerRunSummary] = Field(default_factory=list)
     agent_runs: list[AgentRunSummary] = Field(default_factory=list)
     remediation_plan: RemediationPlanData | None = None

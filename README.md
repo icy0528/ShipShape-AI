@@ -18,7 +18,7 @@ bash scripts/start_demo.sh
 [CodeBuddy 实操指引](docs/CODEBUDDY_WORKFLOW.md) · [本次实际验证](docs/VALIDATION.md)
 
 
-本仓库完成 **Phase 0–7**：工程骨架、ZIP 导入、技术栈识别、Bandit/Ruff 扫描、LangGraph 多 Agent 审查、审批中断/恢复、隔离副本补丁、真实测试/复扫、审计、架构蓝图与报告导出，以及生产化加固、端到端验收和演示文档。
+本仓库完成 **Phase 0–7**：工程骨架、ZIP 导入、技术栈识别、Bandit/Ruff 扫描、LangGraph 多 Agent 审查、审批中断/恢复、隔离副本补丁、真实测试/复扫、审计、架构蓝图与报告导出，以及生产化加固、端到端验收和演示文档。在此基础上完成 **M1–M8**：结构审查与架构约定、AI 证据解读、人工方案审批、规则准确率评测、CI 增量门禁，以及依赖与供应链扫描（离线 OSV 快照、CycloneDX SBOM、`dependency-ci`）。
 
 单账号认证 + 项目所有权隔离已实现；仍无多租户/RBAC、独立容器沙箱与完整生产授权体系，不得直接公网暴露。
 
@@ -68,13 +68,23 @@ bash scripts/start_demo.sh
 - 可重复演示：`docs/DEMO.md`、`scripts/make_demo_zip.py`、Makefile 目标。
 - 错误恢复：待审批记录 + checkpoint 持久化；运行中重启重新入队。
 
+**M8 — 依赖与供应链扫描**：
+
+- 解析 Python（requirements、pyproject、Pipfile.lock）、npm（package-lock）和 Maven（pom.xml）清单，只读取文件，不安装依赖。
+- 仅对精确锁定版本做漏洞匹配；范围声明会标记为未锁定，不产生虚假结论。
+- 默认使用内置 OSV 离线快照；`DEPENDENCY_OSV_ONLINE=true` 时查询 OSV 并写入本地缓存，失败自动回退。
+- 生成 `dep.vulnerability` 与可选 `dep.license` Finding，包含修复版本和来源通告。
+- 每次扫描生成 CycloneDX SBOM，可通过 `GET /api/v1/scans/{id}/sbom` 下载。
+- CLI：`python -m app.cli dependency-ci --path . --fail-on high`，支持离线/在线与许可证拒绝列表。
+- 前端新增“依赖”标签：依赖数、漏洞、生态、许可证、清单与 SBOM 下载。
+
 ### MVP 之后仍建议补强
 
 | 内容 | 说明 |
 | --- | --- |
 | 多租户/RBAC | P0 已实现账号认证与项目所有权；跨租户角色/审批权限矩阵仍未实现 |
 | 独立执行器 | 文件副本 + 固定命令不是容器/内核沙箱，网络未强制禁用 |
-| 依赖漏洞/许可证 | 未接入 OSV/许可证数据库 |
+| 依赖数据源 | 已接入离线 OSV 快照与在线开关；完整 pip-audit/npm audit/许可证库仍建议受控扩展 |
 | 自动化浏览器 E2E | 当前用 Playwright 人工渲染 + 后端 E2E 测试 |
 
 自动补丁范围很窄，必须人工复核；0 条发现不代表安全。
@@ -361,6 +371,7 @@ CORS_ORIGINS='https://your-host.example' \
 | POST | `/api/v1/approvals/{id}/decision` | 批准/拒绝 |
 | POST | `/api/v1/scans/{id}/resume` | 恢复工作流 |
 | GET | `/api/v1/scans/{id}/patches` / `verification` | 补丁/验证记录 |
+| GET | `/api/v1/scans/{id}/sbom` | 依赖清单 CycloneDX SBOM |
 | GET/POST | `/api/v1/scans/{id}/blueprint` | 获取/生成架构蓝图 |
 | GET | `/api/v1/scans/{id}/report` | 审查报告 JSON |
 | GET | `/api/v1/scans/{id}/report.md` / `report.json` | 报告附件导出 |
@@ -464,7 +475,7 @@ cd ../frontend && npm run build
 
 1. 多租户/RBAC：组织、成员、角色矩阵、审批人权限与审计签名。
 2. 独立执行器：容器/微虚拟机、只读根、网络禁用、依赖安装白名单。
-3. 依赖漏洞/许可证扫描：OSV、pip-audit、npm audit 的受控接入。
+3. 依赖数据源扩展：接入完整 OSV 数据库、pip-audit/npm audit 与许可证库，并维护离线缓存更新策略。
 4. 自动化浏览器 E2E：Playwright 套件覆盖项目导入、审批、恢复与报告下载。
 5. 审计保留与告警：事件保留策略、异常审批告警、报告归档。
 6. 不得用本报告宣称“绝对安全”或“可无条件上线”。

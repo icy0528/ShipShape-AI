@@ -38,16 +38,20 @@ export async function generateBlueprint(
   return unwrap(envelope)
 }
 
-export type ReportDownloadFormat = 'md' | 'json' | 'sarif' | 'patch'
+export type ReportDownloadFormat = 'md' | 'json' | 'sarif' | 'patch' | 'sbom'
 
 export async function downloadReport(
   scanId: string,
   format: ReportDownloadFormat,
 ): Promise<void> {
+  const path =
+    format === 'patch'
+      ? 'fix.patch'
+      : format === 'sbom'
+        ? 'sbom'
+        : `report.${format}`
   const response = await fetch(
-    apiUrl(
-      `/api/v1/scans/${encodeURIComponent(scanId)}/${format === 'patch' ? 'fix.patch' : `report.${format}`}`,
-    ),
+    apiUrl(`/api/v1/scans/${encodeURIComponent(scanId)}/${path}`),
     { credentials: 'include' },
   )
   if (!response.ok) {
@@ -59,7 +63,8 @@ export async function downloadReport(
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = `shipshape-scan-${scanId.slice(0, 8)}.${format}`
+  const suffix = format === 'sbom' ? 'cdx.json' : format
+  anchor.download = `shipshape-scan-${scanId.slice(0, 8)}.${suffix}`
   document.body.appendChild(anchor)
   anchor.click()
   anchor.remove()

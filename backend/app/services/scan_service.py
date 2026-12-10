@@ -84,12 +84,21 @@ def build_scan_detail(
     verification: list[VerificationResult] | None = None,
 ) -> ScanDetail:
     summary = build_scan_summary(scan, project_name, counts)
+    dependency_profile: dict[str, Any] | None = None
+    for run in runs:
+        if run.tool_name != "dependency":
+            continue
+        raw_output = run.raw_output if isinstance(run.raw_output, dict) else {}
+        profile = raw_output.get("profile")
+        if isinstance(profile, dict):
+            dependency_profile = profile
     return ScanDetail(
         **summary.model_dump(),
         error_summary=scan.error_summary,
         ai_error=scan.ai_error,
         structure_profile=scan.structure_profile,
         structure_triage=_triage_data(scan.structure_triage),
+        dependency_profile=dependency_profile,
         analyzer_runs=[
             AnalyzerRunSummary(
                 tool_name=run.tool_name,
