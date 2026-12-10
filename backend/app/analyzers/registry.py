@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from app.analyzers.bandit_analyzer import BanditAnalyzer
 from app.analyzers.base import Analyzer
 from app.analyzers.ruff_analyzer import RuffAnalyzer, resolve_ruff_binary, ruff_version
+from app.analyzers.structure.analyzer import StructureAnalyzer
 
 
 @dataclass(frozen=True)
@@ -33,7 +34,11 @@ class AnalyzerRegistry:
     """Owns the deterministic analyzers and reports tool availability."""
 
     def __init__(self) -> None:
-        self.analyzers: list[Analyzer] = [BanditAnalyzer(), RuffAnalyzer()]
+        self.analyzers: list[Analyzer] = [
+            BanditAnalyzer(),
+            RuffAnalyzer(),
+            StructureAnalyzer(),
+        ]
         self._tools = self._detect_tools()
 
     def _detect_tools(self) -> list[ToolStatus]:
@@ -71,6 +76,21 @@ class AnalyzerRegistry:
                 supported_languages=["python"],
                 limitations=[
                     "不是完整安全扫描；不覆盖 JavaScript/TypeScript。"
+                ],
+            ),
+            ToolStatus(
+                name="structure",
+                label="结构检查",
+                available=True,
+                version=None,
+                detail=(
+                    "确定性结构检查：分层越界、循环依赖、重复代码块、"
+                    "疑似未使用函数；只读取源码，不执行项目代码。"
+                ),
+                supported_languages=["python", "java"],
+                limitations=[
+                    "Java 使用轻量解析，不做类型解析、继承推导与 Lombok 展开。",
+                    "分层规则来自内置默认约定，尚未按项目确认；仅作为建议。",
                 ],
             ),
             ToolStatus(

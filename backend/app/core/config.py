@@ -110,6 +110,10 @@ class Settings(BaseSettings):
     scan_timeout_seconds: int = Field(default=300, gt=0, le=3600)
     scan_analyzer_timeout_seconds: int = Field(default=120, gt=0, le=1800)
     scan_max_findings_per_analyzer: int = Field(default=500, ge=1, le=5_000)
+    structure_max_files: int = Field(default=800, ge=50, le=5_000)
+    structure_min_duplicate_lines: int = Field(default=8, ge=4, le=50)
+    structure_max_duplicate_clusters: int = Field(default=20, ge=0, le=200)
+    structure_max_dead_functions: int = Field(default=20, ge=0, le=200)
     scan_worker_enabled: bool = True
     scan_worker_poll_seconds: float = Field(default=1.0, gt=0, le=30)
 

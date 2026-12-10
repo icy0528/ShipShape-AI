@@ -148,6 +148,7 @@ export interface ScanSummary {
 export interface ScanDetail extends ScanSummary {
   error_summary: string | null
   ai_error: string | null
+  structure_profile: StructureProfile | null
   analyzer_runs: AnalyzerRun[]
   agent_runs: AgentRun[]
   remediation_plan: RemediationPlan | null
@@ -184,6 +185,7 @@ export interface Finding {
   evidence_kind: EvidenceKind
   rule_id: string
   status: FindingStatus
+  details: Record<string, unknown>
   created_at: string
 }
 
@@ -213,4 +215,27 @@ export interface ScannerTool {
 
 export interface ScannerToolsData {
   tools: ScannerTool[]
+}
+
+export interface StructureRuleSummary {
+  rule_id: string
+  title: string
+  category: string
+  severity: string
+  confidence: string
+}
+
+export interface StructureProfile {
+  status: AnalyzerStatus | 'not_run'
+  languages: string[]
+  files_scanned: number
+  modules: number
+  dependencies: number
+  layers: Record<string, number>
+  duplicate_clusters: number
+  dead_code_candidates: number
+  truncated: boolean
+  inferred: boolean
+  rules: StructureRuleSummary[]
+  limitations: string[]
 }

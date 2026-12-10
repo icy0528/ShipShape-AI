@@ -89,6 +89,10 @@ class AnalyzerContext:
     profile: ProjectProfile
     timeout_seconds: int
     max_findings: int
+    structure_max_files: int = 800
+    structure_min_duplicate_lines: int = 8
+    structure_max_duplicate_clusters: int = 20
+    structure_max_dead_functions: int = 20
 
 
 @dataclass
@@ -108,6 +112,7 @@ class FindingDraft:
     rule_id: str
     fingerprint: str
     auto_fix_allowed: bool = False
+    details: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -118,6 +123,7 @@ class AnalyzerResult:
     duration_ms: int = 0
     error_summary: str | None = None
     limitations: list[str] = field(default_factory=list)
+    artifacts: dict[str, Any] = field(default_factory=dict)
 
 
 class Analyzer(ABC):

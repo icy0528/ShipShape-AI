@@ -31,6 +31,7 @@ from app.models.scan import (
     PatchRecord,
     RemediationPlan,
     Scan,
+    ScanAnalyzerRun,
     ScanStatus,
     VerificationResult,
 )
@@ -53,6 +54,7 @@ from app.schemas.scan import (
     Severity,
     VerificationData,
 )
+from app.schemas.structure import StructureData, StructureRuleSummary
 from app.services.approvals import (
     approval_to_data,
     decide_approval,
@@ -224,6 +226,58 @@ async def list_findings(
         status=status,
         limit=limit,
         offset=offset,
+    )
+    return success_envelope(data.model_dump(mode="json"), request=request)
+
+
+@router.get(
+    "/scans/{scan_id}/structure",
+    response_model=ApiResponse[StructureData],
+    summary="Get deterministic structural review profile and raw output",
+)
+async def get_structure(
+    request: Request,
+    scan_id: str,
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(get_current_user),
+) -> dict:
+    scan_uuid = _scan_id(scan_id)
+    scan = await require_scan(session, scan_uuid, user)
+    run = await session.scalar(
+        select(ScanAnalyzerRun).where(
+            ScanAnalyzerRun.scan_id == scan_uuid,
+            ScanAnalyzerRun.tool_name == "structure",
+        )
+    )
+    profile = scan.structure_profile or {}
+    rules = [
+        StructureRuleSummary.model_validate(item)
+        for item in profile.get("rules", [])
+        if isinstance(item, dict)
+    ]
+    data = StructureData(
+        scan_id=scan_uuid,
+        status=profile.get("status") or (run.status if run else "not_run"),
+        languages=[str(item) for item in profile.get("languages", [])],
+        files_scanned=int(profile.get("files_scanned") or 0),
+        modules=int(profile.get("modules") or 0),
+        dependencies=int(profile.get("dependencies") or 0),
+        layers={
+            str(key): int(value)
+            for key, value in (profile.get("layers") or {}).items()
+        },
+        duplicate_clusters=int(profile.get("duplicate_clusters") or 0),
+        dead_code_candidates=int(profile.get("dead_code_candidates") or 0),
+        truncated=bool(profile.get("truncated")),
+        inferred=bool(profile.get("inferred", True)),
+        rules=rules,
+        limitations=[
+            str(item)
+            for item in (
+                profile.get("limitations") or (run.limitations if run else [])
+            )
+        ],
+        raw_output=run.raw_output if run is not None else {},
     )
     return success_envelope(data.model_dump(mode="json"), request=request)
 

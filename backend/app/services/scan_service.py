@@ -77,6 +77,7 @@ def build_scan_detail(
         **summary.model_dump(),
         error_summary=scan.error_summary,
         ai_error=scan.ai_error,
+        structure_profile=scan.structure_profile,
         analyzer_runs=[
             AnalyzerRunSummary(
                 tool_name=run.tool_name,
@@ -202,6 +203,7 @@ def scan_to_finding(finding: Finding) -> FindingItem:
         evidence_kind=finding.evidence_kind,  # type: ignore[arg-type]
         rule_id=finding.rule_id,
         status=finding.status,  # type: ignore[arg-type]
+        details=finding.details or {},
         created_at=finding.created_at,
     )
 

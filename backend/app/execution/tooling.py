@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import os
-import resource
 import signal
 import subprocess
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+
+try:  # POSIX-only resource limits; Windows is used for local tests only.
+    import resource
+except ImportError:  # pragma: no cover - platform specific
+    resource = None  # type: ignore[assignment]
 
 from app.analyzers.base import sanitize_text
 
@@ -41,6 +45,8 @@ def run_command(
 
     def _limits() -> None:
         os.setsid()
+        if resource is None:  # pragma: no cover - Windows
+            return
         resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds + 1))
         limit = memory_mb * 1024 * 1024
         resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
@@ -57,7 +63,7 @@ def run_command(
         encoding="utf-8",
         errors="replace",
         shell=False,
-        preexec_fn=_limits,
+        preexec_fn=_limits if os.name == "posix" else None,
     )
     timed_out = False
     try:
@@ -65,7 +71,10 @@ def run_command(
     except subprocess.TimeoutExpired:
         timed_out = True
         try:
-            os.killpg(os.getpgid(process.pid), signal.SIGKILL)
+            if os.name == "posix":
+                os.killpg(os.getpgid(process.pid), signal.SIGKILL)
+            else:  # pragma: no cover - Windows
+                process.kill()
         except (ProcessLookupError, PermissionError, OSError):
             process.kill()
         stdout, stderr = process.communicate()

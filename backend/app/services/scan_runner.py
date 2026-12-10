@@ -152,6 +152,16 @@ class ScanRunner:
                     self._settings.scan_timeout_seconds,
                 ),
                 max_findings=self._settings.scan_max_findings_per_analyzer,
+                structure_max_files=self._settings.structure_max_files,
+                structure_min_duplicate_lines=(
+                    self._settings.structure_min_duplicate_lines
+                ),
+                structure_max_duplicate_clusters=(
+                    self._settings.structure_max_duplicate_clusters
+                ),
+                structure_max_dead_functions=(
+                    self._settings.structure_max_dead_functions
+                ),
             )
             analyzers = self._registry.analyzers
             results: list[AnalyzerResult] = []
@@ -305,6 +315,7 @@ class ScanRunner:
         self, session: AsyncSession, scan_id: uuid.UUID, result: AnalyzerResult
     ) -> None:
         findings = result.findings
+        raw_output = result.artifacts.get("raw_output")
         session.add(
             ScanAnalyzerRun(
                 scan_id=scan_id,
@@ -314,8 +325,16 @@ class ScanRunner:
                 finding_count=len(findings),
                 error_summary=_truncate(result.error_summary, 1000),
                 limitations=list(result.limitations),
+                raw_output=raw_output if isinstance(raw_output, dict) else {},
             )
         )
+        profile = result.artifacts.get("profile")
+        if result.tool_name == "structure" and isinstance(profile, dict):
+            await session.execute(
+                update(Scan)
+                .where(Scan.id == scan_id)
+                .values(structure_profile=profile, updated_at=func.now())
+            )
         for draft in findings:
             session.add(
                 Finding(
@@ -338,6 +357,7 @@ class ScanRunner:
                     fingerprint=draft.fingerprint,
                     evidence_kind="deterministic",
                     status=FindingStatus.open.value,
+                    details=draft.details or {},
                 )
             )
         await session.commit()

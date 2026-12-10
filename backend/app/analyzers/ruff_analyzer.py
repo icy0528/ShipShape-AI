@@ -24,7 +24,7 @@ from app.analyzers.base import (
 from app.analyzers.tool_runner import minimal_environment, run_tool
 from app.schemas.project import ProjectProfile
 
-RUFF_SELECT = "E9,F63,F7,F82,F401,B"
+RUFF_SELECT = "E9,F63,F7,F82,F401,F841,B"
 
 
 def resolve_ruff_binary() -> str | None:

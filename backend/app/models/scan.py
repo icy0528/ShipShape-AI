@@ -153,6 +153,9 @@ class Scan(Base, TimestampMixin):
         String(20), nullable=False, default="disabled", server_default="disabled"
     )
     ai_error: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    structure_profile: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB, nullable=True
+    )
 
     def __repr__(self) -> str:  # pragma: no cover - debugging helper
         return f"Scan(id={self.id!s}, status={self.status!r})"
@@ -184,6 +187,9 @@ class ScanAnalyzerRun(Base):
     error_summary: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     limitations: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    raw_output: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -251,6 +257,9 @@ class Finding(Base):
     )
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default=FindingStatus.open.value
+    )
+    details: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

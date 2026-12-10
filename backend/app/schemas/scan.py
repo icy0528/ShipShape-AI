@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, computed_field
@@ -132,6 +132,7 @@ class ApprovalDecision(BaseModel):
 class ScanDetail(ScanSummary):
     error_summary: str | None = None
     ai_error: str | None = None
+    structure_profile: dict[str, Any] | None = None
     analyzer_runs: list[AnalyzerRunSummary] = Field(default_factory=list)
     agent_runs: list[AgentRunSummary] = Field(default_factory=list)
     remediation_plan: RemediationPlanData | None = None
@@ -173,6 +174,7 @@ class FindingItem(BaseModel):
     evidence_kind: EvidenceKind = "deterministic"
     rule_id: str
     status: FindingStatus
+    details: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
 
 

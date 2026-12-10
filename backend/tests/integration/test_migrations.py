@@ -149,7 +149,7 @@ async def test_initial_migration_is_applied(migrated_database) -> None:
     finally:
         await engine.dispose()
 
-    assert revision == "0008_chat"
+    assert revision == "0009_structure"
     assert table == "app_metadata"
     assert [row[0] for row in columns] == [
         "id",
@@ -202,7 +202,9 @@ async def test_initial_migration_is_applied(migrated_database) -> None:
         "status",
         "created_at",
         "evidence_kind",
+        "details",
     ]
+    assert dict(finding_columns)["details"] == "jsonb"
     assert "uq_scans_active_project" in scan_indexes
     assert "uq_scans_workflow_thread_id" in scan_indexes
     assert agent_runs_table == "scan_agent_runs"

@@ -11,6 +11,24 @@ const STATUS_LABELS: Record<string, string> = {
   wont_fix: '不修复',
 }
 
+function readStringList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : []
+}
+
+function readLocations(value: unknown): Array<{ path: string; line: number | null }> {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return []
+    const record = item as Record<string, unknown>
+    const path = typeof record.file_path === 'string' ? record.file_path : null
+    if (!path) return []
+    const line = typeof record.line_start === 'number' ? record.line_start : null
+    return [{ path, line }]
+  })
+}
+
 export function FindingDetail({
   finding,
   onAsk,
@@ -21,6 +39,13 @@ export function FindingDetail({
   const location = `${finding.file_path || '项目级'}${
     finding.line_start ? `:${finding.line_start}` : ''
   }`
+  const dependencyChain = readStringList(finding.details?.dependency_chain)
+  const cyclePath = readStringList(finding.details?.cycle_path)
+  const locations = readLocations(finding.details?.locations)
+  const confidenceReason =
+    typeof finding.details?.confidence_reason === 'string'
+      ? finding.details.confidence_reason
+      : null
   return (
     <article className="rounded-xl border border-white/[0.07] bg-ink-900/35">
       <header className="flex flex-wrap items-center gap-2 border-b border-white/[0.06] px-4 py-3">
@@ -53,6 +78,47 @@ export function FindingDetail({
             <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md border border-white/[0.06] bg-ink-950/70 px-3 py-2 font-mono text-[10px] leading-relaxed text-mist-300">
               {finding.evidence}
             </pre>
+          </div>
+        ) : null}
+
+        {dependencyChain.length > 0 ? (
+          <div>
+            <p className="eyebrow">依赖路径</p>
+            <p className="mt-1 font-mono text-[11px] leading-relaxed text-mist-300">
+              {dependencyChain.join(' → ')}
+            </p>
+          </div>
+        ) : null}
+
+        {cyclePath.length > 0 ? (
+          <div>
+            <p className="eyebrow">循环路径</p>
+            <p className="mt-1 break-words font-mono text-[11px] leading-relaxed text-mist-300">
+              {cyclePath.join(' → ')}
+            </p>
+          </div>
+        ) : null}
+
+        {locations.length > 1 ? (
+          <div>
+            <p className="eyebrow">涉及位置</p>
+            <ul className="mt-1 space-y-1 font-mono text-[10px] text-mist-400">
+              {locations.map((item) => (
+                <li key={`${item.path}-${item.line ?? 0}`}>
+                  {item.path}
+                  {item.line ? `:${item.line}` : ''}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {confidenceReason ? (
+          <div>
+            <p className="eyebrow">判定依据</p>
+            <p className="mt-1 text-[10px] leading-relaxed text-mist-500">
+              {confidenceReason}
+            </p>
           </div>
         ) : null}
 

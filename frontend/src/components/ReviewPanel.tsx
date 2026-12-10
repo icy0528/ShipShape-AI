@@ -42,6 +42,7 @@ import { PatchVerificationPanel } from './PatchVerificationPanel'
 import { RemediationPlanPanel } from './RemediationPlanPanel'
 import { RiskDiffPanel } from './RiskDiffPanel'
 import { ScanStatusBadge } from './ScanStatusBadge'
+import { StructurePanel } from './StructurePanel'
 
 export type ReviewTab = 'overview' | 'findings' | 'remediation' | 'architecture' | 'report'
 
@@ -147,6 +148,9 @@ export function ReviewPanel({
   const resume = useResumeScan(scan?.id)
 
   const findings = findingsQuery.data?.items ?? []
+  const structureFindings = findings.filter(
+    (item) => item.source_tool === 'structure',
+  )
   const selectedFinding =
     findings.find((item) => item.id === selectedFindingId) ??
     report?.findings.find((item) => item.id === selectedFindingId) ??
@@ -399,6 +403,15 @@ export function ReviewPanel({
 
         {tab === 'architecture' && scan ? (
           <div className="space-y-4">
+            <StructurePanel
+              profile={scan.structure_profile ?? null}
+              findings={structureFindings}
+              onSelectFinding={(finding) => {
+                onSelectFinding(finding)
+                onTabChange('findings')
+              }}
+              onOpenFindings={() => onTabChange('findings')}
+            />
             {report?.blueprint ? (
               <BlueprintPanel blueprint={report.blueprint} />
             ) : (
