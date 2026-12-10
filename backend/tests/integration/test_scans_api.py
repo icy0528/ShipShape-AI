@@ -80,6 +80,7 @@ async def test_scan_flow_persists_real_findings(
     runs = {run["tool_name"]: run for run in scan["analyzer_runs"]}
     assert runs["bandit"]["status"] == "completed"
     assert runs["ruff"]["status"] == "completed"
+    assert runs["structure"]["status"] == "completed"
     assert runs["bandit"]["finding_count"] > 0
     assert runs["bandit"]["duration_ms"] >= 0
 
@@ -92,7 +93,13 @@ async def test_scan_flow_persists_real_findings(
     assert data["severity_counts"] == scan["severity_counts"]
     rules = {finding["rule_id"] for finding in data["items"]}
     assert {"B105", "B602", "B307", "F821"} <= rules
-    assert all(finding["source_tool"] in {"bandit", "ruff"} for finding in data["items"])
+    assert all(
+        finding["source_tool"] in {"bandit", "ruff", "structure"}
+        for finding in data["items"]
+    )
+    assert scan["structure_profile"] is not None
+    assert scan["structure_profile"]["status"] in {"completed", "partial"}
+    assert scan["structure_profile"]["files_scanned"] >= 1
     assert all(finding["status"] == "open" for finding in data["items"])
     assert all(finding["finding_id"] == finding["id"] for finding in data["items"])
     assert all(finding["auto_fix_allowed"] is False for finding in data["items"])
@@ -165,6 +172,27 @@ async def test_js_only_project_is_skipped_not_faked(
     findings = (await client.get(f"/api/v1/scans/{scan_id}/findings")).json()["data"]
     assert findings["total"] == 0
     assert findings["items"] == []
+
+
+async def test_structure_endpoint_returns_profile_and_raw_output(
+    client: httpx.AsyncClient, app, test_settings
+) -> None:
+    project_id = await upload_zip(client, vulnerable_python_project(), "structure")
+    created = await trigger_scan(client, project_id)
+    assert created.status_code == 202
+    scan_id = created.json()["data"]["id"]
+
+    await run_scan(app, test_settings, scan_id)
+
+    response = await client.get(f"/api/v1/scans/{scan_id}/structure")
+    assert response.status_code == 200
+    data = response.json()["data"]
+
+    assert data["status"] in {"completed", "partial"}
+    assert data["files_scanned"] >= 1
+    assert data["inferred"] is True
+    assert data["raw_output"]["modules"]
+    assert any(rule["rule_id"] == "dup.block" for rule in data["rules"])
 
 
 async def test_scanner_availability_endpoint(client: httpx.AsyncClient) -> None:

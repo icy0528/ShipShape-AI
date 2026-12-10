@@ -369,6 +369,23 @@ class RestrictedExecutor:
             "NO_COLOR": "1",
             "TERM": "dumb",
         }
+        if os.name == "nt":
+            for key in (
+                "SYSTEMROOT",
+                "SYSTEMDRIVE",
+                "COMSPEC",
+                "WINDIR",
+                "TEMP",
+                "TMP",
+                "USERPROFILE",
+                "APPDATA",
+                "LOCALAPPDATA",
+                "NUMBER_OF_PROCESSORS",
+                "PROCESSOR_ARCHITECTURE",
+            ):
+                value = os.environ.get(key)
+                if value:
+                    env[key] = value
         (workspace / ".tmp").mkdir(exist_ok=True)
         return await asyncio.to_thread(
             run_command,
